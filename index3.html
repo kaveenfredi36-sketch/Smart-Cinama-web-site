@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dilini Cinema — Now Showing</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@200;300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+@property --ha{syntax:'<angle>';initial-value:0deg;inherits:false}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#000;--s0:#05050c;--s1:#0a0a14;--s2:#10101c;--s3:#181825;
+  --r1:rgba(255,255,255,.06);--r2:rgba(255,255,255,.1);--r3:rgba(255,255,255,.18);
+  --gold:#c9a84c;--g2:#e8ca7a;--g3:rgba(201,168,76,.14);--g4:rgba(201,168,76,.06);
+  --teal:#1aa87a;--t2:#00e8a0;--t3:rgba(26,168,122,.16);
+  --red:#ff6b5b;--r2c:rgba(255,107,91,.14);
+  --txt:#f0ece4;--tx2:#7e7a92;--tx3:#38364a;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden;cursor:none;font-size:14px}
+body::before{content:'';position:fixed;inset:0;z-index:9996;pointer-events:none;opacity:.16;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)' opacity='.08'/%3E%3C/svg%3E");background-size:120px}
+
+/* CURSOR */
+#cur{position:fixed;width:9px;height:9px;background:var(--gold);border-radius:50%;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:width .14s,height .14s,background .18s}
+#cur2{position:fixed;width:32px;height:32px;border:1.5px solid rgba(201,168,76,.45);border-radius:50%;z-index:9998;pointer-events:none;transform:translate(-50%,-50%);transition:all .13s ease}
+body.hv #cur{width:52px;height:52px;background:rgba(201,168,76,.1)}
+body.hv #cur2{width:52px;height:52px;border-color:transparent}
+body.ht #cur{background:var(--t2);width:40px;height:40px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:400;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;transition:all .3s;border-bottom:1px solid transparent}
+nav.scrolled{background:rgba(5,5,12,.92);backdrop-filter:blur(24px);border-color:var(--r1)}
+.nlogo{display:flex;align-items:center;gap:10px;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:5px;color:var(--txt);text-decoration:none}
+.nlogo-sq{width:28px;height:28px;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+.nlogo-sq::after{content:'';position:absolute;inset:3px;border:1px solid rgba(201,168,76,.2)}
+.nlogo-sq span{font-family:'Bebas Neue';font-size:11px;color:var(--gold)}
+.nlogo em{color:var(--gold);font-style:normal}
+.nlinks{display:flex;gap:28px}
+.nlinks a{font-size:10.5px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--tx2);text-decoration:none;position:relative;padding-bottom:3px;transition:color .2s;cursor:none}
+.nlinks a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .25s}
+.nlinks a:hover,.nlinks a.on{color:var(--txt)}
+.nlinks a.on::after,.nlinks a:hover::after{width:100%}
+.nlinks a.on{color:var(--gold)}
+.nright{display:flex;align-items:center;gap:14px}
+.nclock{font-family:'DM Mono',monospace;font-size:11px;color:var(--tx3)}
+.livdot{width:5px;height:5px;border-radius:50%;background:var(--teal);display:inline-block;margin-right:5px;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.nbtn{padding:9px 22px;background:var(--gold);color:#000;border:none;border-radius:3px;font-size:10.5px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;cursor:none;font-family:'Outfit',sans-serif;transition:all .22s;position:relative;overflow:hidden}
+.nbtn::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,.18);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.nbtn:hover::before{transform:scaleX(1)}
+.nbtn:hover{box-shadow:0 4px 24px rgba(201,168,76,.45)}
+
+/* TICKER */
+.ticker{height:34px;display:flex;align-items:center;overflow:hidden;background:var(--s1);border-bottom:1px solid var(--r1);position:sticky;top:62px;z-index:300}
+.t-lbl{flex-shrink:0;height:100%;padding:0 14px;background:var(--gold);display:flex;align-items:center;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#000;white-space:nowrap}
+.t-wrap{flex:1;overflow:hidden}
+.t-track{display:flex;animation:roll 38s linear infinite}
+.t-track:hover{animation-play-state:paused}
+.t-item{display:flex;align-items:center;gap:9px;padding:0 22px;white-space:nowrap;font-size:10.5px;color:var(--tx2)}
+.t-item b{color:var(--txt);font-weight:500}
+.t-dot{color:var(--tx3);font-size:7px}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* HERO */
+.hero{height:100vh;min-height:660px;position:relative;display:flex;align-items:flex-end;overflow:hidden;padding-bottom:70px}
+#hcv{position:absolute;inset:0;z-index:0}
+.hveil{position:absolute;inset:0;z-index:1;background:linear-gradient(170deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.0) 38%,rgba(0,0,0,.05) 62%,rgba(0,0,0,.97) 100%),linear-gradient(92deg,rgba(0,0,0,.86) 0%,transparent 54%)}
+.hbody{position:relative;z-index:2;padding:0 58px;max-width:710px}
+.hey{display:flex;align-items:center;gap:8px;margin-bottom:18px;opacity:0;animation:fadup .55s .35s both}
+.hey-dot{width:5px;height:5px;background:var(--teal);border-radius:50%;animation:blink 2s infinite}
+.hey span{font-size:9.5px;font-weight:600;letter-spacing:3.5px;text-transform:uppercase;color:var(--teal)}
+.htitle{font-family:'Bebas Neue',sans-serif;font-size:clamp(52px,8vw,100px);letter-spacing:2.5px;line-height:.91;margin-bottom:18px}
+.htitle .wd{display:inline-block;overflow:hidden;vertical-align:top;margin-right:.12em}
+.htitle .wd i{display:block;font-style:normal;opacity:0;transform:translateY(108%);animation:wdup .8s cubic-bezier(.16,1,.3,1) both}
+.htitle .wd:nth-child(1) i{animation-delay:.48s}
+.htitle .wd:nth-child(2) i{animation-delay:.62s;color:var(--gold)}
+.htitle .wd:nth-child(3) i{animation-delay:.74s}
+.htitle .wd:nth-child(4) i{animation-delay:.86s;color:var(--t2)}
+.hmeta{display:flex;align-items:center;gap:12px;margin-bottom:14px;opacity:0;animation:fadup .5s 1s both}
+.hbdg{padding:3px 10px;border:1px solid var(--gold);border-radius:2px;font-size:10px;color:var(--gold);font-weight:500;letter-spacing:.5px}
+.hdot{width:3px;height:3px;border-radius:50%;background:var(--tx3)}
+.htag{font-size:12.5px;color:var(--tx2);font-weight:300}
+.hsub{font-size:14.5px;color:var(--tx2);line-height:1.78;max-width:450px;margin-bottom:28px;font-weight:300;opacity:0;animation:fadup .5s 1.08s both}
+.hbtns{display:flex;gap:12px;opacity:0;animation:fadup .5s 1.16s both}
+.bp{display:inline-flex;align-items:center;gap:8px;padding:13px 25px;background:var(--teal);color:#000;border:none;border-radius:3px;font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;cursor:none;font-family:'Outfit',sans-serif;transition:all .25s;overflow:hidden;position:relative}
+.bp::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.22),transparent);transform:translateX(-100%);transition:transform .3s}
+.bp:hover::before{transform:translateX(100%)}
+.bp:hover{box-shadow:0 6px 28px rgba(26,168,122,.38);transform:translateY(-2px)}
+.bo{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:1px solid var(--r2);border-radius:3px;color:var(--tx2);background:rgba(255,255,255,.04);font-size:10.5px;font-weight:500;letter-spacing:1px;text-transform:uppercase;cursor:none;font-family:'Outfit',sans-serif;transition:all .2s}
+.bo:hover{border-color:var(--r3);color:var(--txt);background:rgba(255,255,255,.07)}
+.hside{position:absolute;right:50px;top:50%;transform:translateY(-50%);z-index:2;display:flex;flex-direction:column;gap:8px;opacity:0;animation:fadup .7s 1.4s both}
+.hsc{width:80px;height:116px;border-radius:5px;overflow:hidden;border:1px solid transparent;cursor:none;transition:all .3s}
+.hsc:hover{transform:translateX(-5px) scale(1.06);border-color:var(--gold)}
+.hsc img{width:100%;height:100%;object-fit:cover}
+.hscroll{position:absolute;bottom:28px;right:50px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:0;animation:fadup .8s 1.8s both}
+.hscroll span{font-size:9px;letter-spacing:3.5px;text-transform:uppercase;color:var(--tx3);writing-mode:vertical-rl}
+.scbar{width:1px;height:44px;background:linear-gradient(var(--gold),transparent);animation:scpulse 2.2s ease infinite}
+@keyframes scpulse{0%,100%{opacity:1;transform:scaleY(1)}50%{opacity:.35;transform:scaleY(.6)}}
+
+/* ════ FILM GRID ════ */
+#films{padding:70px 44px 80px;background:var(--bg);position:relative}
+#films::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 3%,rgba(201,168,76,.35) 36%,rgba(26,168,122,.35) 64%,transparent 97%)}
+.fhd{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:14px}
+.fhd-ey{font-size:9.5px;font-weight:700;letter-spacing:3.5px;text-transform:uppercase;color:var(--gold);margin-bottom:7px;display:flex;align-items:center;gap:9px}
+.fhd-ey::before{content:'';width:18px;height:1px;background:var(--gold)}
+.fhd-tt{font-family:'Bebas Neue',sans-serif;font-size:38px;letter-spacing:3px;line-height:1;color:var(--txt)}
+.fhd-sb{font-size:11.5px;color:var(--tx3);margin-top:5px}
+.fsync{font-family:'DM Mono',monospace;font-size:10px;color:var(--tx3);display:flex;align-items:center;gap:6px}
+.fsync-dot{width:5px;height:5px;border-radius:50%;background:var(--teal);display:inline-block;animation:blink 2s infinite}
+.pills{display:flex;gap:7px;margin-bottom:26px;flex-wrap:wrap}
+.pill{padding:6px 15px;border:1px solid var(--r1);border-radius:20px;font-size:10.5px;font-weight:500;color:var(--tx2);cursor:none;background:transparent;font-family:'Outfit',sans-serif;transition:all .2s}
+.pill:hover{border-color:var(--r2);color:var(--tx2)}
+.pill.on{border-color:var(--gold);color:var(--gold);background:var(--g4)}
+
+/* 5-COLUMN GRID */
+.film-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+@media(max-width:1200px){.film-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:900px){.film-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.film-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ── FILM CARD ── */
+.fc{position:relative;border-radius:9px;overflow:visible;aspect-ratio:2/3;cursor:none;opacity:0;transform:translateY(40px) scale(.93);transition:opacity .55s ease,transform .55s ease,box-shadow .3s}
+.fc.in{opacity:1;transform:translateY(0) scale(1)}
+.fc-inner{position:absolute;inset:0;border-radius:9px;overflow:hidden;transform-style:preserve-3d;transform:perspective(800px) rotateX(0deg) rotateY(0deg);transition:transform .07s linear,box-shadow .3s}
+.fc:hover .fc-inner{box-shadow:0 22px 55px rgba(0,0,0,.75)}
+.fc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;transition:transform .55s cubic-bezier(.25,.46,.45,.94),filter .4s}
+.fc:hover .fc-img{transform:scale(1.1);filter:brightness(.45) saturate(1.2)}
+
+/* HOLOGRAPHIC BORDER */
+.fc-holo{position:absolute;inset:-1.5px;border-radius:10px;z-index:7;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:conic-gradient(from var(--ha),transparent 0%,rgba(201,168,76,.8) 10%,rgba(26,168,122,.7) 25%,rgba(255,107,91,.6) 45%,rgba(110,180,255,.55) 62%,rgba(201,168,76,.75) 78%,transparent 92%);
+  padding:1.5px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:destination-out;mask-composite:exclude}
+.fc:hover .fc-holo{opacity:1;animation:holoSpin 3s linear infinite}
+@keyframes holoSpin{to{--ha:360deg}}
+
+/* SCAN SHIMMER */
+.fc-scan{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;border-radius:9px;opacity:0;transition:opacity .3s}
+.fc-scan::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(201,168,76,.04) 40%,rgba(255,255,255,.09) 50%,rgba(201,168,76,.04) 60%,transparent 70%);background-size:100% 350%;animation:scanmove 1.7s linear infinite;animation-play-state:paused}
+.fc:hover .fc-scan{opacity:1}
+.fc:hover .fc-scan::after{animation-play-state:running}
+@keyframes scanmove{from{background-position:0 130%}to{background-position:0 -130%}}
+
+/* CLIP-PATH REVEAL */
+.fc-over{position:absolute;inset:0;z-index:6;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.18) 32%,rgba(0,0,0,.98) 100%);clip-path:inset(64% 0 0 0 round 0 0 9px 9px);transition:clip-path .45s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;justify-content:flex-end;padding:15px}
+.fc:hover .fc-over{clip-path:inset(0% 0 0 0 round 9px)}
+
+/* GENRE ACCENT LINE */
+.fc-line{position:absolute;bottom:0;left:0;right:0;height:3px;z-index:8;transform:scaleX(0);transform-origin:left;transition:transform .42s .1s cubic-bezier(.16,1,.3,1)}
+.fc:hover .fc-line{transform:scaleX(1)}
+.g-Action .fc-line,.g-Thriller .fc-line{background:linear-gradient(90deg,var(--red),transparent)}
+.g-Drama .fc-line,.g-Romance .fc-line{background:linear-gradient(90deg,var(--gold),transparent)}
+.g-Comedy .fc-line,.g-Animation .fc-line{background:linear-gradient(90deg,var(--t2),transparent)}
+.g-Sci-Fi .fc-line,.g-Fantasy .fc-line{background:linear-gradient(90deg,#6eb4ff,transparent)}
+.g-Horror .fc-line{background:linear-gradient(90deg,#e44,transparent)}
+
+/* CARD TEXT */
+.fc-title{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1.8px;color:var(--txt);margin-bottom:5px;line-height:1.05;transform:translateY(8px);transition:transform .38s .04s}
+.fc:hover .fc-title{transform:translateY(0)}
+.fc-meta{display:flex;align-items:center;gap:6px;margin-bottom:9px;opacity:0;transform:translateY(8px);transition:all .38s .12s}
+.fc:hover .fc-meta{opacity:1;transform:translateY(0)}
+.fc-genre{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--tx2)}
+.fc-rate{font-size:10.5px;color:var(--gold);font-family:'DM Mono',monospace;margin-left:auto}
+.fc-cta{width:100%;padding:8px;background:rgba(26,168,122,.88);color:#000;border:none;border-radius:3px;font-size:9.5px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;cursor:none;font-family:'Outfit',sans-serif;opacity:0;transform:translateY(8px);transition:all .38s .2s}
+.fc:hover .fc-cta{opacity:1;transform:translateY(0)}
+.fc-cta:hover{background:var(--t2)}
+.fc-bdg{position:absolute;top:9px;left:9px;z-index:9;padding:2px 7px;font-size:8.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;border-radius:2px}
+.bdg-hot{background:var(--gold);color:#000}
+.bdg-new{background:var(--red);color:#fff}
+
+/* LOADING STATE */
+.fc-skel{aspect-ratio:2/3;border-radius:9px;background:var(--s2);position:relative;overflow:hidden}
+.fc-skel::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.04),transparent);animation:sk 1.3s ease infinite}
+@keyframes sk{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.no-data{grid-column:1/-1;text-align:center;padding:60px;color:var(--tx3);font-family:'DM Mono',monospace;font-size:12px}
+
+/* PARTICLES */
+.pt{position:fixed;pointer-events:none;z-index:9999;border-radius:50%;animation:ptfly .75s ease-out both}
+@keyframes ptfly{0%{transform:translate(0,0) scale(1.2);opacity:1}100%{transform:translate(var(--px),var(--py)) scale(0);opacity:0}}
+
+/* ════ SHOWTIMES ════ */
+#showtimes{padding:64px 44px;background:var(--s0)}
+.sec-ey{font-size:9.5px;font-weight:700;letter-spacing:3.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;display:flex;align-items:center;gap:9px}
+.sec-ey::before{content:'';width:18px;height:1px;background:var(--gold)}
+.sec-tt{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:3px;color:var(--txt);margin-bottom:4px}
+.sec-sb{font-size:11.5px;color:var(--tx3);margin-bottom:30px}
+.st-row{display:flex;align-items:center;gap:16px;background:var(--s1);border:1px solid var(--r1);border-radius:8px;padding:16px 20px;margin-bottom:8px;transition:border-color .2s,transform .2s;flex-wrap:wrap;cursor:none}
+.st-row:hover{border-color:rgba(201,168,76,.2);transform:translateX(3px)}
+.st-post{width:36px;height:52px;border-radius:4px;object-fit:cover;flex-shrink:0;background:var(--s2)}
+.st-body{flex:1;min-width:130px}
+.st-nm{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;color:var(--txt)}
+.st-inf{font-size:11px;color:var(--tx3);margin-top:2px}
+.st-times{display:flex;gap:6px;flex-wrap:wrap;flex:2;min-width:180px}
+.stt{padding:6px 12px;border:1px solid var(--r2);border-radius:3px;font-family:'DM Mono',monospace;font-size:11px;color:var(--tx2);cursor:none;background:transparent;transition:all .2s;position:relative;overflow:hidden}
+.stt::before{content:'';position:absolute;inset:0;background:var(--t3);transform:scaleX(0);transform-origin:left;transition:transform .22s}
+.stt:hover::before,.stt.on::before{transform:scaleX(1)}
+.stt:hover,.stt.on{border-color:var(--teal);color:var(--teal)}
+.stt.full{opacity:.25;pointer-events:none;text-decoration:line-through}
+.stt span{position:relative;z-index:1}
+.st-right{text-align:right;flex-shrink:0}
+.st-scr{font-size:10px;color:var(--tx3);margin-bottom:3px}
+.st-pr{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold)}
+.st-ld{padding:20px;color:var(--tx3);font-size:12px;display:flex;align-items:center;gap:8px}
+.spin{width:16px;height:16px;border:1.5px solid var(--r2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ════ SEATS ════ */
+#seats{padding:64px 44px;background:var(--bg)}
+.sw{max-width:820px;margin:0 auto}
+.sc-glow{width:62%;height:3px;background:linear-gradient(90deg,transparent,rgba(232,201,122,.7),var(--g2),rgba(232,201,122,.7),transparent);margin:0 auto 10px;border-radius:2px;box-shadow:0 0 22px rgba(201,168,76,.4),0 0 50px rgba(201,168,76,.18)}
+.sc-txt{text-align:center;font-size:9px;letter-spacing:5px;text-transform:uppercase;color:var(--tx3);margin-bottom:28px}
+.sl-leg{display:flex;justify-content:center;gap:20px;margin-bottom:20px;flex-wrap:wrap}
+.sl{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--tx3)}
+.sl-sq{width:12px;height:12px;border-radius:2px}
+.sl-free{background:var(--s2);border:1px solid var(--r2)}
+.sl-you{background:var(--teal);border:1px solid var(--teal)}
+.sl-gone{background:var(--s3);opacity:.4;border:1px solid var(--r1)}
+.sl-prem{background:rgba(201,168,76,.14);border:1px solid rgba(201,168,76,.45)}
+#sgrid{display:flex;flex-direction:column;gap:4px;align-items:center}
+.srow{display:flex;align-items:center;gap:4px}
+.rlbl{font-family:'DM Mono',monospace;font-size:9px;color:var(--tx3);width:14px;text-align:center;flex-shrink:0}
+.seat{width:23px;height:19px;border-radius:3px 3px 0 0;border:1px solid var(--r1);background:var(--s2);cursor:none;transition:all .15s}
+.seat:hover:not(.gone){background:var(--t3);border-color:rgba(26,168,122,.5);transform:translateY(-3px);box-shadow:0 4px 10px rgba(26,168,122,.18)}
+.seat.you{background:var(--teal);border-color:var(--t2);transform:translateY(-3px);box-shadow:0 4px 12px rgba(26,168,122,.3)}
+.seat.gone{opacity:.2;cursor:not-allowed;background:var(--s3);border-color:var(--r1)}
+.seat.prem{background:rgba(201,168,76,.1);border-color:rgba(201,168,76,.22)}
+.seat.prem:hover:not(.gone){background:rgba(201,168,76,.25);border-color:var(--gold)}
+.seat.prem.you{background:var(--gold);border-color:var(--g2);box-shadow:0 4px 12px rgba(201,168,76,.35)}
+.ail{width:14px;flex-shrink:0}
+.sbar{margin-top:26px;background:var(--s1);border:1px solid var(--r1);border-radius:8px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.stot{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1.5px;color:var(--txt)}
+.stot em{color:var(--gold);font-style:normal}
+.slbl2{font-size:11px;color:var(--tx3);margin-top:2px}
+.schips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.schip{padding:2px 7px;background:var(--t3);border:1px solid rgba(26,168,122,.25);border-radius:2px;font-family:'DM Mono',monospace;font-size:9.5px;color:var(--teal)}
+#bproceed{display:flex;align-items:center;gap:8px;padding:12px 26px;background:var(--teal);color:#000;border:none;border-radius:3px;font-size:10.5px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;cursor:none;font-family:'Outfit',sans-serif;transition:all .22s}
+#bproceed:hover:not([disabled]){box-shadow:0 6px 26px rgba(26,168,122,.38);transform:translateY(-1px)}
+#bproceed[disabled]{opacity:.35;cursor:not-allowed}
+
+/* ════ F&B ════ */
+#fnb{padding:64px 44px;background:var(--s0)}
+.fnbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+.fnbc{background:var(--s1);border:1px solid var(--r1);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:7px;transition:all .22s;cursor:none;position:relative;overflow:hidden}
+.fnbc::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g3),transparent);opacity:0;transition:opacity .3s}
+.fnbc:hover{border-color:var(--r2);transform:translateY(-4px);box-shadow:0 10px 34px rgba(0,0,0,.4)}
+.fnbc:hover::after{opacity:1}
+.fem{font-size:28px}
+.fnm{font-size:13px;font-weight:500;color:var(--txt)}
+.fds{font-size:11px;color:var(--tx3);line-height:1.55;flex:1}
+.fft{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.fpr{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold)}
+.fctl{display:flex;align-items:center;gap:5px}
+.fmin,.fpls{width:24px;height:24px;border-radius:50%;border:1px solid var(--r2);background:transparent;color:var(--tx2);font-size:14px;cursor:none;transition:all .18s;display:flex;align-items:center;justify-content:center;line-height:1;font-family:'Outfit',sans-serif}
+.fpls:hover{background:var(--t3);border-color:var(--teal);color:var(--teal)}
+.fmin:hover{background:var(--r2c);border-color:rgba(255,107,91,.3);color:var(--red)}
+.fqt{font-family:'DM Mono',monospace;font-size:11px;color:var(--txt);min-width:16px;text-align:center}
+
+/* CART PILL */
+.cart-pill{position:fixed;bottom:30px;right:34px;z-index:500;opacity:0;transform:translateY(12px) scale(.92);transition:all .28s;pointer-events:none}
+.cart-pill.on{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.cart-inner{display:flex;align-items:center;gap:10px;padding:11px 20px;background:var(--gold);color:#000;border:none;border-radius:28px;font-size:11px;font-weight:700;letter-spacing:.8px;cursor:none;font-family:'Outfit',sans-serif;box-shadow:0 8px 28px rgba(201,168,76,.4);transition:all .22s}
+.cart-inner:hover{background:var(--g2);box-shadow:0 10px 36px rgba(201,168,76,.5);transform:scale(1.03)}
+.cct{width:18px;height:18px;background:#000;border-radius:50%;font-family:'DM Mono',monospace;font-size:9.5px;display:flex;align-items:center;justify-content:center}
+
+/* ════ BOOKING MODAL ════ */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(14px);z-index:800;align-items:center;justify-content:center;padding:24px}
+.mbg.open{display:flex;animation:fadein .2s}
+.mdl{background:var(--s1);border:1px solid var(--r2);border-radius:10px;padding:32px;width:min(500px,100%);position:relative;max-height:92vh;overflow-y:auto}
+.mdl::before{content:'';position:absolute;top:0;left:22%;right:22%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.mx{position:absolute;top:13px;right:14px;background:none;border:none;color:var(--tx3);font-size:20px;cursor:none;transition:color .15s;line-height:1}
+.mx:hover{color:var(--txt)}
+.mdl h3{font-family:'Bebas Neue',sans-serif;font-size:25px;letter-spacing:2.5px;color:var(--gold);margin-bottom:4px}
+.msub{font-size:11px;color:var(--tx3);margin-bottom:22px}
+.fg{margin-bottom:13px}
+.fl{font-size:9.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--tx3);margin-bottom:5px;display:block}
+.fi{width:100%;background:var(--s2);border:1px solid var(--r2);border-radius:4px;padding:10px 13px;color:var(--txt);font-size:13px;font-family:'Outfit',sans-serif;outline:none;transition:border-color .18s}
+.fi:focus{border-color:var(--teal)}
+select.fi option{background:var(--s1)}
+.mbtn{width:100%;padding:12px;background:var(--teal);color:#000;border:none;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;cursor:none;font-family:'Outfit',sans-serif;transition:all .22s;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
+.mbtn:hover{background:var(--t2);box-shadow:0 6px 26px rgba(26,168,122,.4)}
+.mbtn:disabled{opacity:.45;pointer-events:none}
+.mbtn .mspin{width:14px;height:14px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.mbtn.loading .mbtn-lbl{display:none}
+.mbtn.loading .mspin{display:block}
+.cconf{background:var(--s2);border:1px solid rgba(26,168,122,.28);border-radius:7px;padding:20px;margin-top:16px;display:none}
+.cconf.on{display:block;animation:fadup .38s ease}
+.cchd{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--teal);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ccrow{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;font-size:11.5px;gap:12px}
+.cclbl{color:var(--tx3);white-space:nowrap}
+.ccval{color:var(--txt);font-family:'DM Mono',monospace;font-size:11px;text-align:right;word-break:break-all}
+.ccref{color:var(--gold);letter-spacing:1px;font-size:13px}
+
+/* F&B ORDER MODAL */
+.fnb-mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(14px);z-index:800;align-items:center;justify-content:center;padding:24px}
+.fnb-mbg.open{display:flex;animation:fadein .2s}
+.fnb-mdl{background:var(--s1);border:1px solid var(--r2);border-radius:10px;padding:32px;width:min(480px,100%);position:relative;max-height:92vh;overflow-y:auto}
+.fnb-mdl::before{content:'';position:absolute;top:0;left:22%;right:22%;height:1px;background:linear-gradient(90deg,transparent,var(--teal),transparent)}
+
+/* ERROR BANNER */
+.err-banner{background:rgba(255,107,91,.08);border:1px solid rgba(255,107,91,.25);border-radius:6px;padding:12px 16px;font-size:12px;color:var(--red);display:none;margin-bottom:14px}
+.err-banner.on{display:block;animation:fadup .3s ease}
+
+/* TOAST */
+.toast{position:fixed;top:74px;right:18px;z-index:9000;padding:11px 17px;border-radius:6px;font-size:12px;display:flex;align-items:center;gap:9px;background:var(--s1);border:1px solid var(--r2);box-shadow:0 8px 32px rgba(0,0,0,.5);opacity:0;transform:translateX(14px);transition:all .28s;pointer-events:none;max-width:310px}
+.toast.on{opacity:1;transform:translateX(0)}
+.toast.ok{border-color:rgba(26,168,122,.4);color:var(--teal)}
+.toast.err{border-color:rgba(255,107,91,.4);color:var(--red)}
+.toast.inf{border-color:rgba(201,168,76,.35);color:var(--gold)}
+
+/* FOOTER */
+footer{background:var(--s0);border-top:1px solid var(--r1);padding:46px 44px 28px}
+.ftg{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:36px;margin-bottom:32px}
+.ftbrand .ftl{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;color:var(--txt);margin-bottom:9px}
+.ftbrand .ftl em{color:var(--gold);font-style:normal}
+.ftbrand p{font-size:11.5px;color:var(--tx3);line-height:1.75;max-width:220px}
+.ftcol h4{font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+.ftcol a{display:block;font-size:12px;color:var(--tx3);text-decoration:none;margin-bottom:8px;transition:color .18s;cursor:none}
+.ftcol a:hover{color:var(--tx2)}
+.ftbot{display:flex;align-items:center;justify-content:space-between;padding-top:20px;border-top:1px solid var(--r1);flex-wrap:wrap;gap:12px}
+.ftbot p{font-size:10.5px;color:var(--tx3)}
+.ftbot em{color:var(--gold);font-style:normal}
+.ftsoc{display:flex;gap:8px}
+.fts{width:26px;height:26px;border:1px solid var(--r1);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--tx3);font-size:11px;text-decoration:none;transition:all .2s;cursor:none}
+.fts:hover{border-color:var(--gold);color:var(--gold);background:var(--g4)}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:translateY(0)}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}.rv.d4{transition-delay:.32s}
+
+/* KEYFRAMES */
+@keyframes fadup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes wdup{from{opacity:0;transform:translateY(108%)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,.14);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur2"></div>
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a class="nlogo" href="#"><div class="nlogo-sq"><span>DC</span></div>Dilini&nbsp;<em>Cinema</em></a>
+  <div class="nlinks">
+    <a href="#films" class="on">Films</a>
+    <a href="#showtimes">Showtimes</a>
+    <a href="#seats">Seats</a>
+    <a href="#fnb">F&amp;B</a>
+  </div>
+  <div class="nright">
+    <span class="nclock"><span class="livdot"></span><span id="clk">—</span></span>
+    <button class="nbtn" onclick="openBookingModal()">Book Tickets</button>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker" style="margin-top:62px">
+  <div class="t-lbl">NOW SHOWING</div>
+  <div class="t-wrap"><div class="t-track" id="ttrack"><span style="padding:0 20px;color:var(--tx3);font-size:11px">Loading…</span></div></div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="hcv"></canvas>
+  <div class="hveil"></div>
+  <div class="hbody">
+    <div class="hey"><div class="hey-dot"></div><span>Dilini Cinema · 5 Screens · Dolby Atmos</span></div>
+    <h1 class="htitle">
+      <span class="wd"><i>Cinema</i></span>
+      <span class="wd"><i>Reimagined.</i></span><br>
+      <span class="wd"><i>Feel</i></span>
+      <span class="wd"><i>Every</i></span>
+      <span class="wd"><i>Frame.</i></span>
+    </h1>
+    <div class="hmeta">
+      <span class="hbdg">4K HDR</span><span class="hdot"></span>
+      <span class="hbdg">Dolby Atmos</span><span class="hdot"></span>
+      <span class="htag">Premium Seat-Side Service</span>
+    </div>
+    <p class="hsub">Where extraordinary films meet unforgettable moments. Five immersive screens, one obsession — pure cinema.</p>
+    <div class="hbtns">
+      <button class="bp" onclick="go('#films')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#000"/></svg>
+        Browse Films
+      </button>
+      <button class="bo" onclick="go('#showtimes')">Today's Schedule</button>
+    </div>
+  </div>
+  <div class="hside" id="heroSide">
+    <div class="hsc"><img id="hs1" src="" onerror="this.style.display='none'" alt="" style="display:none"></div>
+    <div class="hsc"><img id="hs2" src="" onerror="this.style.display='none'" alt="" style="display:none"></div>
+    <div class="hsc"><img id="hs3" src="" onerror="this.style.display='none'" alt="" style="display:none"></div>
+    <div class="hsc"><img id="hs4" src="" onerror="this.style.display='none'" alt="" style="display:none"></div>
+  </div>
+  <div class="hscroll"><span>Scroll</span><div class="scbar"></div></div>
+</section>
+
+<!-- FILMS -->
+<section id="films">
+  <div class="fhd rv">
+    <div>
+      <div class="fhd-ey">Now Showing</div>
+      <div class="fhd-tt">On The Big Screen</div>
+      <div class="fhd-sb"><span id="fct">—</span> films this week</div>
+    </div>
+    <span class="fsync" id="fsync"><span class="fsync-dot"></span> Live</span>
+  </div>
+  <div class="pills rv d1" id="pills"></div>
+  <div class="film-grid" id="fgrid"></div>
+</section>
+
+<!-- SHOWTIMES -->
+<section id="showtimes">
+  <div class="rv">
+    <div class="sec-ey">Schedule</div>
+    <div class="sec-tt">Today's Showtimes</div>
+    <div class="sec-sb">All times Sri Lanka Standard Time · Tap a time slot to jump to seat selection</div>
+  </div>
+  <div id="stlist" class="rv d1"><div class="st-ld"><div class="spin"></div>Loading showtimes…</div></div>
+</section>
+
+<!-- SEATS -->
+<section id="seats">
+  <div class="rv">
+    <div class="sec-ey">Seating</div>
+    <div class="sec-tt">Choose Your Seats</div>
+    <div class="sec-sb" id="sctx">Select a showtime above to lock in your session</div>
+  </div>
+  <div class="sw">
+    <div class="rv"><div class="sc-glow"></div><div class="sc-txt">Dolby Atmos Screen — Front →</div></div>
+    <div class="sl-leg rv">
+      <div class="sl"><div class="sl-sq sl-free"></div>Available</div>
+      <div class="sl"><div class="sl-sq sl-you"></div>Your pick</div>
+      <div class="sl"><div class="sl-sq sl-gone"></div>Taken</div>
+      <div class="sl"><div class="sl-sq sl-prem"></div>Premium +LKR 500</div>
+    </div>
+    <div id="sgrid" class="rv d2"></div>
+    <div class="sbar rv d3">
+      <div>
+        <div class="stot">Total: <em id="stv">LKR 0</em></div>
+        <div class="slbl2" id="slbl">No seats selected</div>
+        <div class="schips" id="schips"></div>
+      </div>
+      <button id="bproceed" disabled onclick="openBookingModal()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Proceed to Book
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- F&B -->
+<section id="fnb">
+  <div class="rv">
+    <div class="sec-ey">Concessions</div>
+    <div class="sec-tt">Food &amp; Drinks</div>
+    <div class="sec-sb">Pre-order now · Delivered to your seat during the feature</div>
+  </div>
+  <div class="fnbg rv d1" id="fnbg"><div class="st-ld" style="grid-column:1/-1"><div class="spin"></div>Loading menu…</div></div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ftg">
+    <div class="ftbrand"><div class="ftl">Dilini <em>Cinema</em></div><p>Sri Lanka's most immersive cinema experience. Every frame, every seat — crafted for those who feel cinema deeply.</p></div>
+    <div class="ftcol"><h4>Films</h4><a href="#">Now Showing</a><a href="#">Coming Soon</a><a href="#">Events</a><a href="#">Film Club</a></div>
+    <div class="ftcol"><h4>Visit</h4><a href="#">Directions</a><a href="#">Parking</a><a href="#">Accessibility</a><a href="#">Gift Cards</a></div>
+    <div class="ftcol"><h4>Info</h4><a href="#">About</a><a href="#">Membership</a><a href="#">Careers</a><a href="#">Contact</a></div>
+  </div>
+  <div class="ftbot">
+    <p>© 2026 <em>Dilini Cinema</em>. All rights reserved.</p>
+    <div class="ftsoc"><a class="fts" href="#">f</a><a class="fts" href="#">ig</a><a class="fts" href="#">tw</a><a class="fts" href="#">yt</a></div>
+  </div>
+</footer>
+
+<!-- CART PILL -->
+<div class="cart-pill" id="cpill">
+  <button class="cart-inner" onclick="openFnbOrderModal()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+    Checkout Order
+    <span class="cct" id="cct">0</span>
+  </button>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="mbg" id="modal">
+  <div class="mdl">
+    <button class="mx" onclick="closeModal('modal')">✕</button>
+    <h3>Book Tickets</h3>
+    <p class="msub" id="msub">Confirm your reservation — we'll save it instantly</p>
+    <div class="err-banner" id="bkErr"></div>
+    <div class="fg"><label class="fl">Full Name *</label><input class="fi" id="bkn" type="text" placeholder="e.g. Dilini Perera"></div>
+    <div class="fg"><label class="fl">WhatsApp / Phone *</label><input class="fi" id="bkp" type="tel" placeholder="077 123 4567"></div>
+    <div class="fg"><label class="fl">Email (optional)</label><input class="fi" id="bke" type="email" placeholder="you@email.com"></div>
+    <div class="fg">
+      <label class="fl">Showtime *</label>
+      <select class="fi" id="bkshow"><option value="">Select showtime…</option></select>
+    </div>
+    <div class="fg"><label class="fl">Selected Seats</label>
+      <div class="fi" id="bks" style="color:var(--tx3);min-height:38px;display:flex;align-items:center;flex-wrap:wrap;gap:4px">None selected — choose seats in the section above</div>
+    </div>
+    <div class="fg" style="background:var(--s2);border-radius:6px;padding:12px;border:1px solid var(--r1)">
+      <div style="font-size:11px;color:var(--tx3);margin-bottom:5px;font-weight:600;letter-spacing:1px;text-transform:uppercase">Order Summary</div>
+      <div id="bkSummary" style="font-size:13px;color:var(--tx2)">No seats selected</div>
+    </div>
+    <button class="mbtn" id="mbtnEl" onclick="confirmBooking()">
+      <span class="mbtn-lbl">Confirm Reservation →</span>
+      <div class="mspin"></div>
+    </button>
+    <div class="cconf" id="cconf">
+      <div class="cchd">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Booking Confirmed!
+      </div>
+      <div class="ccrow"><span class="cclbl">Reference</span><span class="ccval ccref" id="ccr">—</span></div>
+      <div class="ccrow"><span class="cclbl">Film</span><span class="ccval" id="ccf">—</span></div>
+      <div class="ccrow"><span class="cclbl">Showtime</span><span class="ccval" id="cct2">—</span></div>
+      <div class="ccrow"><span class="cclbl">Screen</span><span class="ccval" id="ccscreen">—</span></div>
+      <div class="ccrow"><span class="cclbl">Seats</span><span class="ccval" id="ccs">—</span></div>
+      <div class="ccrow"><span class="cclbl">Total</span><span class="ccval" id="cctot" style="color:var(--gold)">—</span></div>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--r1);font-size:11px;color:var(--tx3)">Show this reference at the counter or collect at kiosk. Loyalty points added to your account.</div>
+    </div>
+  </div>
+</div>
+
+<!-- F&B ORDER MODAL -->
+<div class="fnb-mbg" id="fnbModal">
+  <div class="fnb-mdl">
+    <button class="mx" onclick="closeModal('fnbModal')">✕</button>
+    <h3 style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2.5px;color:var(--teal);margin-bottom:4px">Your Order</h3>
+    <p class="msub" id="fnbSub">Delivered to your seat during the feature</p>
+    <div class="err-banner" id="fnbErr"></div>
+    <div id="fnbOrderSummary" style="margin-bottom:16px"></div>
+    <div class="fg"><label class="fl">Your Name *</label><input class="fi" id="fonm" type="text" placeholder="e.g. Dilini"></div>
+    <div class="fg"><label class="fl">Your Seat *</label><input class="fi" id="fose" type="text" placeholder="e.g. G7 (check your ticket)"></div>
+    <div class="fg"><label class="fl">Screen</label>
+      <select class="fi" id="fosc">
+        <option>Screen 1</option><option>Screen 2</option><option>Screen 3</option><option>Screen 4</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Special Notes</label><textarea class="fi" id="fonotes" placeholder="Allergies, special requests…" style="min-height:60px;resize:vertical"></textarea></div>
+    <button class="mbtn" id="fnbBtn" onclick="submitFnbOrder()" style="background:var(--teal)">
+      <span class="mbtn-lbl">Place Order →</span>
+      <div class="mspin"></div>
+    </button>
+    <div class="cconf" id="fnbConf" style="border-color:rgba(26,168,122,.3)">
+      <div class="cchd" style="color:var(--teal)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Order Placed!
+      </div>
+      <div class="ccrow"><span class="cclbl">Order Ref</span><span class="ccval ccref" id="fnbRef">—</span></div>
+      <div class="ccrow"><span class="cclbl">Seat</span><span class="ccval" id="fnbSeat">—</span></div>
+      <div class="ccrow"><span class="cclbl">Status</span><span class="ccval" style="color:var(--teal)">Pending · Kitchen notified</span></div>
+      <div style="margin-top:12px;font-size:11px;color:var(--tx3)">Your order will be delivered shortly. Track status with your order reference.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   SUPABASE — LIVE CONNECTION
+══════════════════════════════════════════════ */
+const SB_URL = 'https://ywqxavamlhgdwzfhlreo.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3cXhhdmFtbGhnZHd6ZmhscmVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1NTE2MzUsImV4cCI6MjA5MTEyNzYzNX0.FypHLEqFVMKMLSdDOZiJaeijgbqaHmiVlZ3aTa091XY';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+const PREM_ROWS = ['I','J','K'];
+const ROWS = ['A','B','C','D','E','F','G','H','I','J','K'];
+const COLS = [10,12,14,14,14,14,14,12,12,12,8];
+const GENRE_FILTERS = [
+  {k:'all',l:'All Films'},{k:'Action',l:'Action'},{k:'Drama',l:'Drama'},
+  {k:'Comedy',l:'Comedy'},{k:'Sci-Fi',l:'Sci-Fi'},{k:'Horror',l:'Horror'},
+  {k:'Thriller',l:'Thriller'},{k:'Fantasy',l:'Fantasy'}
+];
+
+let allFilms=[], activeFilter='all', allShowtimes=[], selShowtime=null;
+let selSeats=new Set(), takenSeats=new Set();
+let fnbItems={}, fnbMenu=[];
+
+/* ══════════════════════════════════════════════
+   LOAD FILMS — from movies table
+══════════════════════════════════════════════ */
+async function loadFilms() {
+  document.getElementById('fgrid').innerHTML = Array(10).fill(0).map(()=>'<div class="fc-skel"></div>').join('');
+  try {
+    const { data, error } = await sb.from('movies')
+      .select('id,title,genre,rating,poster_url,poster_bg,poster_color,is_active')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    allFilms = data || [];
+    document.getElementById('fct').textContent = allFilms.length;
+    // Hero side posters
+    allFilms.slice(0,4).forEach((f,i) => {
+      const img = document.getElementById('hs'+(i+1));
+      if(img && f.poster_url){ img.src=f.poster_url; img.style.display='block'; }
+    });
+    renderGrid();
+    buildTicker();
+  } catch(e) {
+    console.error('Films load error:', e);
+    document.getElementById('fgrid').innerHTML = `<div class="no-data">⚠️ Could not load films: ${e.message}</div>`;
+    showToast('Failed to load films','err');
+  }
+}
+
+function renderGrid(filter) {
+  if(filter !== undefined) activeFilter = filter;
+  const list = activeFilter==='all' ? allFilms : allFilms.filter(f=>f.genre===activeFilter);
+  // Pills
+  document.getElementById('pills').innerHTML = GENRE_FILTERS.map(f=>
+    `<button class="pill${activeFilter===f.k?' on':''}" onclick="renderGrid('${f.k}')">${f.l}</button>`
+  ).join('');
+  const g = document.getElementById('fgrid');
+  g.style.opacity='0'; g.style.transform='translateY(10px) scale(.98)';
+  g.style.transition='all .22s';
+  setTimeout(()=>{
+    g.innerHTML = list.length
+      ? list.map((f,i)=>cardHTML(f,i)).join('')
+      : `<div class="no-data">No films in this category right now.</div>`;
+    g.style.opacity='1'; g.style.transform='translateY(0) scale(1)';
+    g.querySelectorAll('.fc').forEach((c,i)=>{
+      c.style.transitionDelay=(i*0.055)+'s';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('in')));
+    });
+    initReveal();
+  }, 200);
+}
+
+function cardHTML(f, i) {
+  const price = f.price || 1500;
+  const poster = f.poster_url || '';
+  const bg = f.poster_bg || 'var(--s2)';
+  const safeTitle = (f.title||'').replace(/'/g,"\\'");
+  const bdg = '';
+  return `
+  <div class="fc g-${(f.genre||'').replace(/\s+/g,'-')}" data-id="${f.id}"
+    onmousemove="doTilt(event,this)" onmouseenter="startTilt(this)" onmouseleave="endTilt(this)"
+    onclick="onCardClick('${f.id}','${safeTitle}',event)">
+    ${bdg}
+    <div class="fc-holo"></div>
+    <div class="fc-scan"></div>
+    <div class="fc-inner">
+      <img class="fc-img" src="${poster}" alt="${f.title}"
+           style="${!poster?'display:none':''}"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div style="position:absolute;inset:0;background:${bg};display:${poster?'none':'flex'};align-items:center;justify-content:center;z-index:1;padding:12px;text-align:center;font-size:13px;font-weight:500;color:${f.poster_color||'#fff'}">${f.title||''}</div>
+      <div class="fc-over">
+        <div class="fc-title">${f.title||''}</div>
+        <div class="fc-meta">
+          <span class="fc-genre">${f.genre||''}</span>
+          <span class="fc-rate">★ ${f.rating||'—'}</span>
+        </div>
+        <button class="fc-cta" onclick="event.stopPropagation();onCardClick('${f.id}','${safeTitle}',event)">Book Tickets</button>
+      </div>
+    </div>
+    <div class="fc-line"></div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════════
+   3D TILT
+══════════════════════════════════════════════ */
+function doTilt(e, card) {
+  const inner = card.querySelector('.fc-inner');
+  const r = card.getBoundingClientRect();
+  const x = ((e.clientX-r.left)/r.width-.5)*2;
+  const y = ((e.clientY-r.top)/r.height-.5)*2;
+  inner.style.transform=`perspective(800px) rotateX(${(-y*14).toFixed(2)}deg) rotateY(${(x*14).toFixed(2)}deg)`;
+}
+function startTilt(c){ c.querySelector('.fc-inner').style.transition='transform .07s linear,box-shadow .3s'; document.body.classList.add('hv'); }
+function endTilt(c){ const inner=c.querySelector('.fc-inner'); inner.style.transition='transform .55s cubic-bezier(.25,.46,.45,.94),box-shadow .3s'; inner.style.transform='perspective(800px) rotateX(0deg) rotateY(0deg)'; document.body.classList.remove('hv'); }
+
+/* PARTICLE BURST */
+function burst(cx, cy) {
+  const cols=['#c9a84c','#e8ca7a','#1aa87a','#00e8a0','#ff6b5b','#6eb4ff','#fff'];
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div'),ang=(Math.PI*2/18)*i+(Math.random()-.5)*.6,dist=55+Math.random()*75,sz=3+Math.random()*4;
+    p.className='pt';
+    p.style.cssText=`left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px;background:${cols[i%cols.length]};--px:${Math.cos(ang)*dist}px;--py:${Math.sin(ang)*dist}px;animation-duration:${.5+Math.random()*.45}s`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),900);
+  }
+}
+
+function onCardClick(id, title, e) {
+  burst(e.clientX, e.clientY);
+  const film = allFilms.find(f=>f.id===id);
+  // Pre-select film in showtime dropdown
+  populateShowtimeSelect(id);
+  document.getElementById('msub').textContent = `Booking: ${title}`;
+  openBookingModal();
+}
+
+/* ══════════════════════════════════════════════
+   LOAD SHOWTIMES — from showtimes table
+══════════════════════════════════════════════ */
+async function loadShowtimes() {
+  const today = new Date().toISOString().split('T')[0];
+  try {
+    const { data, error } = await sb.from('showtimes')
+      .select('id,movie_id,show_date,show_time,screen,total_seats,available_seats,price,is_active,movies(id,title,poster_url,genre,duration)')
+      .eq('is_active', true)
+      .gte('show_date', today)
+      .order('show_date')
+      .order('show_time');
+    if (error) throw error;
+    allShowtimes = data || [];
+    renderShowtimes();
+    populateShowtimeSelect();
+  } catch(e) {
+    document.getElementById('stlist').innerHTML = `<div class="st-ld" style="color:var(--red)">⚠️ Could not load showtimes: ${e.message}</div>`;
+  }
+}
+
+function renderShowtimes() {
+  const el = document.getElementById('stlist');
+  if(!allShowtimes.length){
+    el.innerHTML='<div class="st-ld" style="color:var(--tx3)">No showtimes scheduled for today. Check back soon!</div>';
+    return;
+  }
+  // Group by movie
+  const byMovie = {};
+  allShowtimes.forEach(s=>{
+    const key = s.movies?.title||s.movie_id;
+    if(!byMovie[key]) byMovie[key]={movie:s.movies, times:[],minPrice:s.price};
+    byMovie[key].times.push(s);
+    if(s.price < byMovie[key].minPrice) byMovie[key].minPrice = s.price;
+  });
+  el.innerHTML = Object.entries(byMovie).map(([title,data])=>{
+    const m = data.movie||{};
+    const dur = m.duration ? `${m.duration}m` : '';
+    const poster = m.poster_url||'';
+    return `<div class="st-row">
+      <img class="st-post" src="${poster}" onerror="this.src=''" alt="" style="${!poster?'display:none':''}">
+      ${!poster?`<div class="st-post" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--tx3)">DC</div>`:''}
+      <div class="st-body">
+        <div class="st-nm">${title}</div>
+        <div class="st-inf">${m.genre||''}${dur?' · '+dur:''}</div>
+      </div>
+      <div class="st-times">
+        ${data.times.map(s=>{
+          const isFull = s.available_seats===0;
+          const time = (s.show_time||'').slice(0,5);
+          const dt = s.show_date===new Date().toISOString().split('T')[0]?'Today':s.show_date;
+          return `<button class="stt${isFull?' full':''}" onclick="pickShowtime('${s.id}',this)" data-sid="${s.id}">
+            <span>${dt==='Today'?time:dt+' '+time}${isFull?' FULL':''}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="st-right">
+        <div class="st-scr">${data.times[0]?.screen||'—'}</div>
+        <div class="st-pr">From LKR ${Number(data.minPrice).toLocaleString()}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function pickShowtime(sid, btn) {
+  document.querySelectorAll('.stt').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  selShowtime = allShowtimes.find(s=>s.id===sid);
+  if(!selShowtime) return;
+  const m = selShowtime.movies;
+  document.getElementById('sctx').textContent =
+    `${m?.title||'Film'} · ${(selShowtime.show_time||'').slice(0,5)} · ${selShowtime.screen} — Pick your seats`;
+  document.getElementById('seats').scrollIntoView({behavior:'smooth'});
+  selSeats.clear(); updateSeatBar();
+  // Load taken seats from bookings
+  showToast(`📅 Loading seat map…`,'inf');
+  takenSeats = await getBookedSeats(sid);
+  buildSeats(selShowtime.price);
+  showToast(`${m?.title||'Film'} · ${(selShowtime.show_time||'').slice(0,5)}`,'inf');
+  // Pre-select in modal
+  document.getElementById('bkshow').value = sid;
+}
+
+function populateShowtimeSelect(preferMovieId) {
+  const sel = document.getElementById('bkshow');
+  if(!allShowtimes.length){ sel.innerHTML='<option value="">No showtimes available</option>'; return; }
+  sel.innerHTML = '<option value="">Select showtime…</option>' +
+    allShowtimes.map(s=>{
+      const t=(s.show_time||'').slice(0,5);
+      const d=s.show_date===new Date().toISOString().split('T')[0]?'Today':s.show_date;
+      return `<option value="${s.id}" ${preferMovieId===s.movie_id?'selected':''}>${s.movies?.title||'—'} · ${d} ${t} · ${s.screen}</option>`;
+    }).join('');
+}
+
+/* ══════════════════════════════════════════════
+   SEAT MAP
+══════════════════════════════════════════════ */
+async function getBookedSeats(showtimeId) {
+  try {
+    const { data } = await sb.from('bookings')
+      .select('seats')
+      .eq('showtime_id', showtimeId)
+      .neq('status','cancelled');
+    const t = new Set();
+    (data||[]).forEach(b=>(b.seats||[]).forEach(s=>t.add(s)));
+    return t;
+  } catch(e) { return new Set(); }
+}
+
+function buildSeats(basePrice) {
+  const normalPrice = basePrice || 1500;
+  const premPrice = normalPrice + 500;
+  document.getElementById('sgrid').innerHTML = ROWS.map((row,ri)=>{
+    const cols=COLS[ri], isPrem=PREM_ROWS.includes(row), mid=Math.ceil(cols/2);
+    let cells=`<div class="rlbl">${row}</div>`;
+    for(let i=1;i<=cols;i++){
+      if(i===mid+1) cells+=`<div class="ail"></div>`;
+      const id=row+i, gone=takenSeats.has(id);
+      cells+=`<div class="seat${isPrem?' prem':''}${gone?' gone':''}" id="s-${id}" onclick="toggleSeat('${id}',${isPrem},${gone},${normalPrice},${premPrice})"></div>`;
+    }
+    return `<div class="srow">${cells}</div>`;
+  }).join('');
+}
+
+function toggleSeat(id,isPrem,gone,np,pp) {
+  if(gone) return;
+  const el=document.getElementById('s-'+id);
+  selSeats.has(id)?(selSeats.delete(id),el.classList.remove('you')):(selSeats.add(id),el.classList.add('you'));
+  updateSeatBar(np,pp);
+}
+
+let lastNP=1500, lastPP=2000;
+function updateSeatBar(np, pp) {
+  if(np) lastNP=np; if(pp) lastPP=pp;
+  const seats=[...selSeats];
+  const total=seats.reduce((a,s)=>a+(PREM_ROWS.includes(s[0])?lastPP:lastNP),0);
+  document.getElementById('stv').textContent='LKR '+total.toLocaleString();
+  document.getElementById('slbl').textContent=seats.length?`${seats.length} seat${seats.length>1?'s':''} selected`:' No seats selected';
+  document.getElementById('schips').innerHTML=seats.map(s=>`<span class="schip">${s}</span>`).join('');
+  const btn=document.getElementById('bproceed');
+  btn.disabled=!seats.length; btn.style.opacity=seats.length?'1':'.35';
+  // Update modal seats
+  document.getElementById('bks').innerHTML=seats.length
+    ?seats.map(s=>`<span class="schip" style="margin-right:3px">${s}</span>`).join('')
+    :'<span style="color:var(--tx3)">No seats selected — choose above</span>';
+  // Update summary
+  const showInfo = selShowtime ? ` · ${selShowtime.movies?.title||''} · ${(selShowtime.show_time||'').slice(0,5)}` : '';
+  document.getElementById('bkSummary').innerHTML=seats.length
+    ?`<div>${seats.length} × ticket${seats.length>1?'s':''}${showInfo}</div><div style="color:var(--gold);font-family:'DM Mono',monospace;font-size:14px;margin-top:5px;font-weight:600">LKR ${total.toLocaleString()}</div>`
+    :'<span style="color:var(--tx3)">Select seats above first</span>';
+}
+
+/* ══════════════════════════════════════════════
+   BOOKING — saves to Supabase
+══════════════════════════════════════════════ */
+async function confirmBooking() {
+  const name = document.getElementById('bkn').value.trim();
+  const phone = document.getElementById('bkp').value.trim().replace(/\s/g,'');
+  const email = document.getElementById('bke').value.trim();
+  const showId = document.getElementById('bkshow').value;
+
+  document.getElementById('bkErr').classList.remove('on');
+  if(!name||!phone){ showErr('bkErr','Please enter your name and phone number.'); return; }
+  if(!showId){ showErr('bkErr','Please select a showtime.'); return; }
+  if(!selSeats.size){ showErr('bkErr','Please select at least one seat.'); return; }
+
+  const show = allShowtimes.find(s=>s.id===showId);
+  const seats = [...selSeats];
+  const total = seats.reduce((a,s)=>a+(PREM_ROWS.includes(s[0])?(show?.price||1500)+500:(show?.price||1500)),0);
+  const ref = 'DC-'+Date.now().toString(36).toUpperCase();
+
+  const btn = document.getElementById('mbtnEl');
+  btn.classList.add('loading'); btn.disabled=true;
+
+  try {
+    // 1. Upsert customer
+    let custId = null;
+    const { data: existing } = await sb.from('customers').select('id,loyalty_points,visits,total_spent').eq('whatsapp', phone).single();
+    if(existing) {
+      custId = existing.id;
+      const newPts = (existing.loyalty_points||0) + Math.floor(total/100);
+      const tier = newPts>5000?'Platinum':newPts>2000?'Gold':'Silver';
+      await sb.from('customers').update({ name, email:email||undefined, loyalty_points:newPts, tier, visits:(existing.visits||0)+1, total_spent:(existing.total_spent||0)+total }).eq('id',custId);
+    } else {
+      const pts = Math.floor(total/100);
+      const { data:nc, error:ce } = await sb.from('customers').insert({ name, whatsapp:phone, email:email||null, loyalty_points:pts, tier:'Silver', visits:1, total_spent:total }).select('id').single();
+      if(ce) throw ce;
+      custId = nc.id;
+    }
+
+    // 2. Insert booking
+    const { error: bke } = await sb.from('bookings').insert({
+      booking_ref: ref,
+      customer_id: custId,
+      showtime_id: showId,
+      seats: seats,
+      seat_count: seats.length,
+      grand_total: total,
+      status: 'confirmed'
+    });
+    if(bke) throw bke;
+
+    // 3. Decrement available_seats
+    if(show) {
+      const newAvail = Math.max(0, (show.available_seats||show.total_seats||180) - seats.length);
+      await sb.from('showtimes').update({ available_seats: newAvail }).eq('id', showId);
+    }
+
+    // Show confirmation
+    document.getElementById('ccr').textContent = ref;
+    document.getElementById('ccf').textContent = show?.movies?.title||'—';
+    document.getElementById('cct2').textContent = (show?.show_time||'').slice(0,5)+' · '+(show?.show_date||'');
+    document.getElementById('ccscreen').textContent = show?.screen||'—';
+    document.getElementById('ccs').textContent = seats.join(', ');
+    document.getElementById('cctot').textContent = 'LKR '+total.toLocaleString();
+    document.getElementById('cconf').classList.add('on');
+    document.getElementById('mbtnEl').style.display='none';
+    showToast(`🎟 Confirmed! Ref: ${ref}`,'ok');
+    // Pre-fill seat field on F&B
+    if(seats[0]) document.getElementById('fose').value = seats[0];
+
+  } catch(e) {
+    showErr('bkErr', 'Booking failed: '+e.message);
+  } finally {
+    btn.classList.remove('loading'); btn.disabled=false;
+  }
+}
+
+/* ══════════════════════════════════════════════
+   LOAD F&B — from concessions table
+══════════════════════════════════════════════ */
+async function loadFnb() {
+  try {
+    const { data, error } = await sb.from('concessions').select('*').eq('is_active',true).order('category');
+    if(error) throw error;
+    fnbMenu = data||[];
+    renderFnb();
+  } catch(e) {
+    document.getElementById('fnbg').innerHTML = `<div class="no-data" style="grid-column:1/-1">⚠️ Could not load menu: ${e.message}</div>`;
+  }
+}
+
+function renderFnb() {
+  if(!fnbMenu.length){ document.getElementById('fnbg').innerHTML='<div class="no-data" style="grid-column:1/-1">No menu items available right now.</div>'; return; }
+  document.getElementById('fnbg').innerHTML = fnbMenu.map((f,i)=>`
+    <div class="fnbc rv d${(i%4)+1}">
+      <div class="fem">${f.emoji||'🍿'}</div>
+      <div class="fnm">${f.name}</div>
+      <div class="fds">${f.description||f.category||''}</div>
+      <div class="fft">
+        <span class="fpr">LKR ${Number(f.price).toLocaleString()}</span>
+        <div class="fctl">
+          <button class="fmin" onclick="setQty('${f.id}',-1,'${(f.name||'').replace(/'/g,"\\'")}',${f.price})">−</button>
+          <span class="fqt" id="fq-${f.id}">0</span>
+          <button class="fpls" onclick="setQty('${f.id}',1,'${(f.name||'').replace(/'/g,"\\'")}',${f.price},${f.stock||999},'${f.emoji||'📦'}')">+</button>
+        </div>
+      </div>
+    </div>`).join('');
+  initReveal();
+}
+
+function setQty(id,d,name,price,maxStock,emoji) {
+  const cur=fnbItems[id]?.qty||0;
+  const newQty=Math.max(0,Math.min(cur+d,maxStock||99));
+  if(newQty===0) delete fnbItems[id];
+  else fnbItems[id]={qty:newQty,name,price,emoji};
+  document.getElementById('fq-'+id).textContent=newQty;
+  document.getElementById('fq-'+id).style.color=newQty>0?'var(--teal)':'var(--txt)';
+  const tot=Object.values(fnbItems).reduce((a,b)=>a+b.qty,0);
+  document.getElementById('cct').textContent=tot;
+  if(tot>0){ document.getElementById('cpill').classList.add('on'); if(d>0) showToast(`🛒 ${name} added`,'ok'); }
+  else document.getElementById('cpill').classList.remove('on');
+}
+
+/* ══════════════════════════════════════════════
+   F&B ORDER MODAL + SUBMIT — saves to seat_orders
+══════════════════════════════════════════════ */
+function openFnbOrderModal() {
+  const items = Object.values(fnbItems);
+  if(!items.length){ showToast('Add items to your cart first','err'); return; }
+  const total = items.reduce((a,b)=>a+(b.qty*b.price),0);
+  document.getElementById('fnbOrderSummary').innerHTML = `
+    <div style="background:var(--s2);border-radius:7px;border:1px solid var(--r1);padding:14px;margin-bottom:12px">
+      ${items.map(i=>`<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:7px">
+        <span>${i.emoji||''} ${i.name} <span style="color:var(--tx3)">×${i.qty}</span></span>
+        <span style="font-family:'DM Mono',monospace;color:var(--gold)">LKR ${(i.qty*i.price).toLocaleString()}</span>
+      </div>`).join('')}
+      <div style="border-top:1px solid var(--r1);margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;font-size:13px;font-weight:600">
+        <span>Total</span><span style="color:var(--gold);font-family:'DM Mono',monospace">LKR ${total.toLocaleString()}</span>
+      </div>
+    </div>`;
+  document.getElementById('fnbSub').textContent = `${items.length} item type${items.length>1?'s':''} · LKR ${total.toLocaleString()}`;
+  document.getElementById('fnbModal').classList.add('open');
+  document.getElementById('fnbConf').classList.remove('on');
+  document.getElementById('fnbBtn').style.display='flex';
+}
+
+async function submitFnbOrder() {
+  const name = document.getElementById('fonm').value.trim();
+  const seat = document.getElementById('fose').value.trim().toUpperCase();
+  const screen = document.getElementById('fosc').value;
+  const notes = document.getElementById('fonotes').value.trim();
+  document.getElementById('fnbErr').classList.remove('on');
+  if(!name||!seat){ showErr('fnbErr','Please enter your name and seat number.'); return; }
+  const items=Object.values(fnbItems);
+  if(!items.length){ showErr('fnbErr','No items in cart.'); return; }
+  const total=items.reduce((a,b)=>a+(b.qty*b.price),0);
+  const ref='FO-'+Date.now().toString(36).toUpperCase();
+  const btn=document.getElementById('fnbBtn');
+  btn.classList.add('loading'); btn.disabled=true;
+  try {
+    const { error } = await sb.from('seat_orders').insert({
+      order_ref: ref,
+      customer_name: name,
+      seat: seat,
+      screen: screen,
+      items: items.map(i=>({emoji:i.emoji,name:i.name,qty:i.qty,price:i.price})),
+      total: total,
+      notes: notes||null,
+      status: 'pending'
+    });
+    if(error) throw error;
+    document.getElementById('fnbRef').textContent = ref;
+    document.getElementById('fnbSeat').textContent = seat+' · '+screen;
+    document.getElementById('fnbConf').classList.add('on');
+    document.getElementById('fnbBtn').style.display='none';
+    // Clear cart
+    fnbItems={};
+    document.querySelectorAll('[id^="fq-"]').forEach(el=>{ el.textContent='0'; el.style.color='var(--txt)'; });
+    document.getElementById('cct').textContent='0';
+    document.getElementById('cpill').classList.remove('on');
+    showToast(`🍿 Order placed! Ref: ${ref}`,'ok');
+  } catch(e) {
+    showErr('fnbErr','Failed to place order: '+e.message);
+  } finally {
+    btn.classList.remove('loading'); btn.disabled=false;
+  }
+}
+
+/* ══════════════════════════════════════════════
+   TICKER
+══════════════════════════════════════════════ */
+function buildTicker() {
+  const items = allFilms.map(f=>
+    `<div class="t-item"><b>${f.title}</b><span class="t-dot">✦</span><span>★ ${f.rating||'—'}</span><span class="t-dot">·</span><span>${f.genre||''}</span></div>`
+  ).join('');
+  const t=document.getElementById('ttrack');
+  t.innerHTML=items+items;
+}
+
+/* ══════════════════════════════════════════════
+   HERO CANVAS
+══════════════════════════════════════════════ */
+(function(){
+  const cv=document.getElementById('hcv'),ctx=cv.getContext('2d');
+  let W,H,pts=[],mx=window.innerWidth/2,my=window.innerHeight/2;
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;init();}
+  function init(){pts=[];for(let i=0;i<110;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.28,vy:(Math.random()-.5)*.28,r:.3+Math.random()*1.1,o:.07+Math.random()*.35,c:Math.random()>.55?'201,168,76':'26,168,122'});}
+  window.addEventListener('resize',resize);resize();
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const g=ctx.createRadialGradient(W*.3,H*.42,0,W*.3,H*.42,W*.65);
+    g.addColorStop(0,'rgba(201,168,76,.06)');g.addColorStop(.5,'rgba(26,168,122,.025)');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      const dx=mx-p.x,dy=my-p.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<200){p.x+=dx*.0015;p.y+=dy*.0015;}
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(${p.c},${p.o})`;ctx.fill();
+    });
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<105){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(201,168,76,${.048*(1-d/105)})`;ctx.lineWidth=.4;ctx.stroke();}
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ══════════════════════════════════════════════
+   CURSOR
+══════════════════════════════════════════════ */
+const CUR=document.getElementById('cur'),CUR2=document.getElementById('cur2');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;CUR.style.left=mx+'px';CUR.style.top=my+'px';});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;CUR2.style.left=rx+'px';CUR2.style.top=ry+'px';requestAnimationFrame(a)})();
+document.querySelectorAll('button,a').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('ht'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('ht'));
+});
+
+/* NAV SCROLL */
+window.addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('scrolled',scrollY>50);
+  const hb=document.querySelector('.hbody');
+  if(hb&&scrollY<window.innerHeight)hb.style.transform=`translateY(${scrollY*.28}px)`;
+  const ids=['films','showtimes','seats','fnb'];let cur='';
+  ids.forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<180)cur=id;});
+  document.querySelectorAll('.nlinks a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));
+});
+
+/* SCROLL REVEAL */
+function initReveal(){
+  const obs=new IntersectionObserver(en=>{en.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target);}});},{threshold:.1});
+  document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+}
+initReveal();
+
+/* BOOKING MODAL */
+function openBookingModal(){
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('cconf').classList.remove('on');
+  document.getElementById('mbtnEl').style.display='flex';
+  document.getElementById('bkErr').classList.remove('on');
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal('modal');});
+document.getElementById('fnbModal').addEventListener('click',e=>{if(e.target===document.getElementById('fnbModal'))closeModal('fnbModal');});
+
+/* SEAT MAP INITIAL BUILD */
+function initSeatGrid(){
+  buildSeats(1500);
+}
+
+/* HELPERS */
+function go(s){document.querySelector(s)?.scrollIntoView({behavior:'smooth'});}
+let tTimer;
+function showToast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast on ${type}`;
+  clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),3200);
+}
+function showErr(id,msg){const el=document.getElementById(id);el.textContent=msg;el.classList.add('on');}
+function tick(){document.getElementById('clk').textContent=new Date().toLocaleTimeString('en-LK',{hour:'2-digit',minute:'2-digit',hour12:true});}
+setInterval(tick,1000);tick();
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+loadFilms();
+loadShowtimes();
+loadFnb();
+initSeatGrid();
+</script>
+</body>
+</html>
